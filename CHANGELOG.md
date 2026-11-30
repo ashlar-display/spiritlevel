@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Accepts display-types 0.6** (the requirement is `>=0.5, <0.7`), so spiritlevel builds
+  alongside piaf 0.8 and concordance 0.4 (with hdmi-hal 0.7.1 and culvert 0.4.2). The
+  display-types items it uses, `HdmiForumSinkCap` and `HdmiForumFrl`, are the same in
+  0.5 and 0.6.
 - **The `display-types` feature is declared** (`display-types = ["dep:display-types"]`),
   with the same name: it was a feature only implicitly, because its optional dependency
   was.
