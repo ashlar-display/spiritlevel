@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-30
+
+### Changed
+
+- **Accepts display-types 0.6** (the requirement is `>=0.5, <0.7`), so spiritlevel builds
+  alongside piaf 0.8 and concordance 0.4 (with hdmi-hal 0.7.1 and culvert 0.4.2). The
+  display-types items it uses, `HdmiForumSinkCap` and `HdmiForumFrl`, are the same in
+  0.5 and 0.6.
+- **The `display-types` feature is declared** (`display-types = ["dep:display-types"]`),
+  with the same name: it was a feature only implicitly, because its optional dependency
+  was.
+- **The README and the architecture document name
+  [spiritlevel-async](https://github.com/ashlar-display/spiritlevel-async)**, the async
+  companion that drives the same procedures over hdmi-hal-async's traits, where they said
+  it was planned; the roadmap drops it, and its testing item keeps only the conformance
+  checks for `TmdsScdc`, since the procedures are tested against maquette's simulated sink.
+
 ## [0.2.0] - 2026-11-22
 
 ### Breaking changes
