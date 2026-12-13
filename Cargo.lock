@@ -44,9 +44,9 @@ dependencies = [
 
 [[package]]
 name = "maquette"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ba101d565ea1c20d213859f8c202caf28b7b28371de20bafa505bd7ba5231d5"
+checksum = "4f15b469823ed9f4a914332fb9fd999ccd71e802a5ab044d835575645364c1ca"
 dependencies = [
  "critical-section",
  "hdmi-hal",
