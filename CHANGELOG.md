@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **Requires hdmi-hal 0.8** (the requirement was `0.7`), whose `TmdsPhy`, `Clock` and `Delay`
+  spiritlevel drives.
+- **The `display-types` feature requires display-types 0.8.1** (the requirement was
+  `>=0.5, <0.7`), so spiritlevel builds alongside piaf 0.11 and concordance 0.5. The
+  display-types types in its API are now 0.8's: a project that names display-types itself
+  moves to 0.8 with it.
+- **The `culvert` feature requires culvert 0.5** (the requirement was `0.4`).
+
 ### Internal
+
+- Tests run against maquette 0.2.
 
 - Coverage runs the shared steps in `ashlar-display/.github`, and the ratchet commit is signed.
 - Coverage runs in its own `coverage.yml`.
