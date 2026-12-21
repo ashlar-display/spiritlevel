@@ -1,6 +1,6 @@
 [package]
 name = "spiritlevel"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 description = "TMDS link bring-up for HDMI sources: clock ratio, scrambling and sink configuration"
@@ -22,12 +22,12 @@ display-types = ["dep:display-types"]
 culvert = ["dep:culvert"]
 
 [dependencies]
-display-types = { version = ">=0.5, <0.7", default-features = false, optional = true }
-hdmi-hal = { version = "0.7", default-features = false }
-culvert = { version = "0.4", default-features = false, optional = true }
+display-types = { version = "0.8.1", default-features = false, optional = true }
+hdmi-hal = { version = "0.8", default-features = false }
+culvert = { version = "0.5", default-features = false, optional = true }
 
 [dev-dependencies]
-maquette = { version = "0.1", features = ["std"] }
+maquette = { version = "0.2", features = ["std"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(docsrs)"] }
