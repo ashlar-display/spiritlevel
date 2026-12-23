@@ -173,14 +173,26 @@ mod tests {
         link: &TmdsLinkParams,
         config: &BringUpConfig,
     ) -> (Outcome, usize, Option<TmdsEventKind>) {
-        let mut count = 0;
         let mut last = None;
+        let (result, count) = restore_seeing(io, link, config, &mut |kind| last = Some(kind));
+        (result, count, last)
+    }
+
+    /// Every test restores through this one call, so they share one instantiation of the
+    /// procedure: coverage counts a function's best single one.
+    fn restore_seeing(
+        io: &mut TestIo,
+        link: &TmdsLinkParams,
+        config: &BringUpConfig,
+        seen: &mut dyn FnMut(TmdsEventKind),
+    ) -> (Outcome, usize) {
+        let mut count = 0;
         let result = block_on(quick_restore(io, link, config, &mut |e| {
             count += 1;
-            last = Some(e.kind);
+            seen(e.kind);
         }));
         assert!(count <= MAX_QUICK_RESTORE_EVENTS, "{count} events");
-        (result, count, last)
+        (result, count)
     }
 
     #[test]
@@ -234,12 +246,10 @@ mod tests {
                 TmdsLinkParams::choose(148_500, sink, SourceTmdsFacts::new(false), policy).unwrap();
             let mut io = TestIo::new();
             let mut skipped = false;
-            let result = block_on(quick_restore(
-                &mut io,
-                &link,
-                &BringUpConfig::DEFAULT,
-                &mut |e| skipped |= e.kind == TmdsEventKind::TmdsConfigSkipped { reason },
-            ));
+            let (result, _) =
+                restore_seeing(&mut io, &link, &BringUpConfig::DEFAULT, &mut |kind| {
+                    skipped |= kind == TmdsEventKind::TmdsConfigSkipped { reason };
+                });
             assert!(skipped);
             assert_eq!(io.ops(), [Op::SetScrambling(false)]);
             assert_eq!(result.unwrap().sink_written_at, None);

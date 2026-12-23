@@ -340,6 +340,24 @@ mod tests {
     use crate::outcome::SinkClear;
     use crate::types::{SinkTmdsFacts, SourceTmdsFacts, TmdsPolicy};
 
+    #[test]
+    #[should_panic(expected = "sync driver waited on I/O")]
+    fn the_sync_driver_refuses_to_wait() {
+        // One future type for both calls, so that they share an instantiation: coverage
+        // counts a function's best single one.
+        let future = |ready: bool| {
+            core::future::poll_fn(move |_| {
+                if ready {
+                    Poll::Ready(())
+                } else {
+                    Poll::Pending
+                }
+            })
+        };
+        block_on(future(true));
+        block_on(future(false));
+    }
+
     /// The sink's registers that matter here: `TMDS_Config`, the version registers and the
     /// FRL clear's.
     #[derive(Default)]

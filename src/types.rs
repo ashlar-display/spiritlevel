@@ -21,13 +21,33 @@ pub enum ScramblingThreshold {
     AtOrAbove340,
 }
 
+/// How [`SinkTmdsFacts::from_hdmi_forum_with`] reads a sink that has both an HF-VSDB and an
+/// HF-SCDB, which carry the same structure.
+///
+/// The setting only matters when both are present: a block on its own is always used.
+/// HDMI sources differ here.
+#[cfg(feature = "display-types")]
+#[non_exhaustive]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ForumBlocks {
+    /// A fact holds if either block declares it (the default). SCDC from one block and a
+    /// TMDS rate from the other give scrambling support.
+    #[default]
+    Merge,
+    /// The HF-SCDB alone.
+    PreferScdb,
+    /// The HF-VSDB alone.
+    PreferVsdb,
+}
+
 /// What the sink declares about TMDS scrambling.
 ///
 /// [`NONE`](Self::NONE) is a sink without HDMI Forum capabilities, such as a DVI or
-/// HDMI 1.x sink. With the `display-types` feature, the facts convert from the sink's
-/// HF-SCDB (`From<&HdmiForumSinkCap>`, and `From<Option<&HdmiForumSinkCap>>` where an
-/// absent block means [`NONE`](Self::NONE)). A caller may clear a fact for a sink known to
-/// misbehave.
+/// HDMI 1.x sink. A sink declares these capabilities in an HF-SCDB or an HF-VSDB; with the
+/// `display-types` feature, `from_hdmi_forum` takes both (`from_hdmi_forum_with` chooses
+/// the [`ForumBlocks`] rule), and `From<&HdmiForumSinkCap>` and
+/// `From<Option<&HdmiForumSinkCap>>` convert one block the caller has picked. A caller may
+/// clear a fact for a sink known to misbehave.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SinkTmdsFacts {
@@ -74,6 +94,49 @@ impl SinkTmdsFacts {
         self.frl_capable = frl_capable;
         self
     }
+
+    /// The facts from the sink's HDMI Forum blocks, the HF-SCDB and the HF-VSDB, merging
+    /// them where the sink has both ([`ForumBlocks::Merge`]). With neither,
+    /// [`NONE`](Self::NONE).
+    #[cfg(feature = "display-types")]
+    #[must_use]
+    pub fn from_hdmi_forum(
+        hf_scdb: Option<&display_types::cea861::HdmiForumSinkCap>,
+        hf_vsdb: Option<&display_types::cea861::HdmiForumSinkCap>,
+    ) -> Self {
+        Self::from_hdmi_forum_with(hf_scdb, hf_vsdb, ForumBlocks::Merge)
+    }
+
+    /// [`from_hdmi_forum`](Self::from_hdmi_forum), with the rule for a sink that has both
+    /// blocks.
+    #[cfg(feature = "display-types")]
+    #[must_use]
+    pub fn from_hdmi_forum_with(
+        hf_scdb: Option<&display_types::cea861::HdmiForumSinkCap>,
+        hf_vsdb: Option<&display_types::cea861::HdmiForumSinkCap>,
+        blocks: ForumBlocks,
+    ) -> Self {
+        let (Some(scdb), Some(vsdb)) = (hf_scdb, hf_vsdb) else {
+            return Self::from(hf_scdb.or(hf_vsdb));
+        };
+        match blocks {
+            ForumBlocks::Merge => {
+                let (a, b) = (Self::from(scdb), Self::from(vsdb));
+                let scdc_present = a.scdc_present || b.scdc_present;
+                // Not the OR of the two: SCDC and the rate may come from different blocks.
+                let scrambling_supported =
+                    scdc_present && (scdb.max_tmds_rate_mhz != 0 || vsdb.max_tmds_rate_mhz != 0);
+                Self::new(
+                    scdc_present,
+                    scrambling_supported,
+                    a.lte_340mcsc_scramble || b.lte_340mcsc_scramble,
+                )
+                .with_frl_capable(a.frl_capable || b.frl_capable)
+            }
+            ForumBlocks::PreferScdb => Self::from(scdb),
+            ForumBlocks::PreferVsdb => Self::from(vsdb),
+        }
+    }
 }
 
 #[cfg(feature = "display-types")]
@@ -92,7 +155,8 @@ impl From<&display_types::cea861::HdmiForumSinkCap> for SinkTmdsFacts {
 
 #[cfg(feature = "display-types")]
 impl From<Option<&display_types::cea861::HdmiForumSinkCap>> for SinkTmdsFacts {
-    /// An absent HF-SCDB gives [`SinkTmdsFacts::NONE`].
+    /// An absent block gives [`SinkTmdsFacts::NONE`]. A sink may declare its capabilities
+    /// in an HF-SCDB or an HF-VSDB: [`SinkTmdsFacts::from_hdmi_forum`] takes both.
     fn from(cap: Option<&display_types::cea861::HdmiForumSinkCap>) -> Self {
         cap.map_or(Self::NONE, Self::from)
     }
@@ -441,6 +505,98 @@ mod tests {
             let frl = cap_with_frl(true, 600, false, HdmiForumFrl::Rate6Gbps4Lanes);
             assert!(SinkTmdsFacts::from(&frl).frl_capable);
             assert!(!SinkTmdsFacts::from(&cap(true, 600, false)).frl_capable);
+        }
+
+        const RULES: [ForumBlocks; 3] = [
+            ForumBlocks::Merge,
+            ForumBlocks::PreferScdb,
+            ForumBlocks::PreferVsdb,
+        ];
+
+        #[test]
+        fn one_block_alone_is_used_under_every_rule() {
+            let c = cap_with_frl(true, 600, true, HdmiForumFrl::Rate6Gbps4Lanes);
+            let want = SinkTmdsFacts::new(true, true, true);
+            for rule in RULES {
+                for (scdb, vsdb) in [(Some(&c), None), (None, Some(&c))] {
+                    assert_eq!(
+                        SinkTmdsFacts::from_hdmi_forum_with(scdb, vsdb, rule),
+                        want,
+                        "{rule:?}"
+                    );
+                }
+                assert_eq!(
+                    SinkTmdsFacts::from_hdmi_forum_with(None, None, rule),
+                    SinkTmdsFacts::NONE,
+                    "{rule:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn a_preferred_block_wins_whole() {
+            let all = cap_with_frl(true, 600, true, HdmiForumFrl::Rate6Gbps4Lanes);
+            let none = cap(false, 0, false);
+            let facts = SinkTmdsFacts::new(true, true, true);
+            let clear = SinkTmdsFacts::new(false, false, false);
+            let read = SinkTmdsFacts::from_hdmi_forum_with;
+            assert_eq!(
+                read(Some(&all), Some(&none), ForumBlocks::PreferScdb),
+                facts
+            );
+            assert_eq!(
+                read(Some(&none), Some(&all), ForumBlocks::PreferScdb),
+                clear
+            );
+            assert_eq!(
+                read(Some(&all), Some(&none), ForumBlocks::PreferVsdb),
+                clear
+            );
+            assert_eq!(
+                read(Some(&none), Some(&all), ForumBlocks::PreferVsdb),
+                facts
+            );
+        }
+
+        #[test]
+        fn merge_takes_each_fact_from_either_block() {
+            let none = cap(false, 0, false);
+            // One block's declaration, and the merged (SCDC, scrambling, LTE, FRL).
+            let table = [
+                (cap(true, 0, false), (true, false, false, false)),
+                (cap(false, 600, false), (false, false, false, false)),
+                (cap(false, 0, true), (false, false, true, false)),
+                (
+                    cap_with_frl(false, 0, false, HdmiForumFrl::Rate6Gbps4Lanes),
+                    (false, false, false, true),
+                ),
+            ];
+            for (one, (scdc, supported, lte, frl)) in table {
+                let want = SinkTmdsFacts::new(scdc, supported, lte).with_frl_capable(frl);
+                assert_eq!(
+                    SinkTmdsFacts::from_hdmi_forum(Some(&one), Some(&none)),
+                    want
+                );
+                assert_eq!(
+                    SinkTmdsFacts::from_hdmi_forum(Some(&none), Some(&one)),
+                    want
+                );
+            }
+        }
+
+        #[test]
+        fn merge_joins_scdc_and_the_rate_across_blocks() {
+            let scdc = cap(true, 0, false);
+            let rate = cap(false, 600, false);
+            let want = SinkTmdsFacts::new(true, true, false).with_frl_capable(false);
+            assert_eq!(
+                SinkTmdsFacts::from_hdmi_forum(Some(&scdc), Some(&rate)),
+                want
+            );
+            assert_eq!(
+                SinkTmdsFacts::from_hdmi_forum(Some(&rate), Some(&scdc)),
+                want
+            );
         }
     }
 }

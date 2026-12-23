@@ -12,6 +12,12 @@ keywords = ["ashlar", "hdmi", "no-std", "tmds", "scrambling"]
 categories = ["hardware-support", "embedded", "no-std", "no-std::no-alloc"]
 include = ["src/**", "doc/**", "README.md", "CHANGELOG.md", "LICENSE"]
 
+# Until culvert's next release: its `plumbob` feature moves to plumbob's timed waits. This
+# crate's release is held with culvert's (stack board, plumbob-poll-timing). culvert's own
+# plumbob patch is not repeated here, as this crate does not turn that feature on.
+[patch.crates-io]
+culvert = { git = "https://github.com/ashlar-display/culvert", rev = "6437384faa2e3f7e5f9766600970d74c59293e0e" }
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]

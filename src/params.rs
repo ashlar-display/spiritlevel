@@ -420,21 +420,21 @@ mod tests {
                 && source.scrambling
                 && source.low_rate_scrambling
                 && policy.low_rate_scrambling;
-            match link.scrambling_decision() {
-                ScramblingDecision::LowRate => assert!(all_allow),
-                ScramblingDecision::Off(off) => {
-                    assert!(!all_allow);
-                    assert_eq!(off.no_scdc, !sink.scdc_present);
-                    assert_eq!(off.no_scrambling_support, !sink.scrambling_supported);
-                    assert_eq!(off.sink_does_not_declare, !sink.lte_340mcsc_scramble);
-                    assert_eq!(
-                        off.source_cannot,
-                        !(source.scrambling && source.low_rate_scrambling)
-                    );
-                    assert_eq!(off.policy_off, !policy.low_rate_scrambling);
-                }
-                ScramblingDecision::Required => unreachable!(),
-            }
+            let ScramblingDecision::Off(off) = link.scrambling_decision() else {
+                // `Required` returned above.
+                assert_eq!(link.scrambling_decision(), ScramblingDecision::LowRate);
+                assert!(all_allow);
+                return;
+            };
+            assert!(!all_allow);
+            assert_eq!(off.no_scdc, !sink.scdc_present);
+            assert_eq!(off.no_scrambling_support, !sink.scrambling_supported);
+            assert_eq!(off.sink_does_not_declare, !sink.lte_340mcsc_scramble);
+            assert_eq!(
+                off.source_cannot,
+                !(source.scrambling && source.low_rate_scrambling)
+            );
+            assert_eq!(off.policy_off, !policy.low_rate_scrambling);
         });
     }
 

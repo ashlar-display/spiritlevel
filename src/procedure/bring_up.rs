@@ -1096,9 +1096,20 @@ mod tests {
     }
 
     fn up(io: &mut TestIo, link: &TmdsLinkParams, config: &BringUpConfig) -> Up {
+        up_with(io, link, video(link), config)
+    }
+
+    /// Every test that reads the events brings up through this one call, so they share one
+    /// instantiation of the procedure: coverage counts a function's best single one.
+    fn up_with(
+        io: &mut TestIo,
+        link: &TmdsLinkParams,
+        video: TmdsVideo,
+        config: &BringUpConfig,
+    ) -> Up {
         let mut events = [None; 32];
         let mut count = 0;
-        let result = block_on(bring_up(io, link, video(link), config, &mut |e| {
+        let result = block_on(bring_up(io, link, video, config, &mut |e| {
             events[count] = Some(e.kind);
             count += 1;
         }));
@@ -1123,14 +1134,9 @@ mod tests {
         let link = link(594_000, NO_FRL);
         let run = |video: TmdsVideo| {
             let mut io = TestIo::new();
-            let mut events = [None; 4];
-            let mut count = 0;
-            let result = block_on(bring_up(&mut io, &link, video, &MAIN_ONLY, &mut |e| {
-                events[count] = Some(e.kind);
-                count += 1;
-            }));
+            let up = up_with(&mut io, &link, video, &MAIN_ONLY);
             assert!(io.ops().is_empty());
-            (result, events, count)
+            (up.result, up.events, up.count)
         };
         // 1080p for a 4K link.
         let (result, events, count) = run(TmdsVideo::new(
