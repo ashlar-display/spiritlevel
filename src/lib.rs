@@ -80,6 +80,9 @@ pub use hdmi_hal::phy::{TmdsPhy, TmdsPhyCapabilities, TmdsPhyConfig, TmdsVideo};
 pub use hdmi_hal::time::{Clock, Delay, Timestamp};
 pub use hdmi_hal::{ColorBitDepth, ColorFormat};
 
+#[cfg(feature = "display-types")]
+pub use types::ForumBlocks;
+
 /// The sink capabilities the sink facts convert from, re-exported from display-types.
 #[cfg(feature = "display-types")]
 pub use display_types::cea861::HdmiForumSinkCap;
