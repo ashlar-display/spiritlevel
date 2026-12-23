@@ -31,7 +31,10 @@ pub enum ScramblingThreshold {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ForumBlocks {
     /// A fact holds if either block declares it (the default). SCDC from one block and a
-    /// TMDS rate from the other give scrambling support.
+    /// TMDS rate from the other give scrambling support. The exception is
+    /// `LTE_340Mcsc_scramble`, which counts only from a block that itself has a non-zero
+    /// TMDS rate, so that two blocks which each withhold low-rate scrambling do not add up
+    /// to it.
     #[default]
     Merge,
     /// The HF-SCDB alone.
@@ -126,12 +129,11 @@ impl SinkTmdsFacts {
                 // Not the OR of the two: SCDC and the rate may come from different blocks.
                 let scrambling_supported =
                     scdc_present && (scdb.max_tmds_rate_mhz != 0 || vsdb.max_tmds_rate_mhz != 0);
-                Self::new(
-                    scdc_present,
-                    scrambling_supported,
-                    a.lte_340mcsc_scramble || b.lte_340mcsc_scramble,
-                )
-                .with_frl_capable(a.frl_capable || b.frl_capable)
+                // As Linux reads it: only beside a rate in the same block.
+                let lte_340mcsc_scramble = (a.lte_340mcsc_scramble && scdb.max_tmds_rate_mhz != 0)
+                    || (b.lte_340mcsc_scramble && vsdb.max_tmds_rate_mhz != 0);
+                Self::new(scdc_present, scrambling_supported, lte_340mcsc_scramble)
+                    .with_frl_capable(a.frl_capable || b.frl_capable)
             }
             ForumBlocks::PreferScdb => Self::from(scdb),
             ForumBlocks::PreferVsdb => Self::from(vsdb),
@@ -565,7 +567,8 @@ mod tests {
             let table = [
                 (cap(true, 0, false), (true, false, false, false)),
                 (cap(false, 600, false), (false, false, false, false)),
-                (cap(false, 0, true), (false, false, true, false)),
+                (cap(false, 0, true), (false, false, false, false)),
+                (cap(false, 600, true), (false, false, true, false)),
                 (
                     cap_with_frl(false, 0, false, HdmiForumFrl::Rate6Gbps4Lanes),
                     (false, false, false, true),
@@ -581,6 +584,19 @@ mod tests {
                     SinkTmdsFacts::from_hdmi_forum(Some(&none), Some(&one)),
                     want
                 );
+            }
+        }
+
+        #[test]
+        fn merge_takes_lte_only_beside_a_rate_in_the_same_block() {
+            let lte_without_rate = cap(true, 0, true);
+            let rate_without_lte = cap(true, 600, false);
+            let want = SinkTmdsFacts::new(true, true, false).with_frl_capable(false);
+            for (scdb, vsdb) in [
+                (&lte_without_rate, &rate_without_lte),
+                (&rate_without_lte, &lte_without_rate),
+            ] {
+                assert_eq!(SinkTmdsFacts::from_hdmi_forum(Some(scdb), Some(vsdb)), want);
             }
         }
 

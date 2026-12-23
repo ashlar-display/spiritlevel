@@ -122,18 +122,25 @@ Dependencies point only down the stack: nothing below `spiritlevel` depends on i
 
 **The two HDMI Forum blocks.** A sink declares these capabilities in a vendor-specific
 block (HF-VSDB) or a sink capability block (HF-SCDB), which carry the same structure, and
-sources decode both the same way, so either alone gives the facts [40]. For a sink with
-both, which is unexpected, the sources that read both disagree: Linux merges them,
-Amlogic's later block wins, and in NVIDIA's driver the HF-VSDB wins for everything but the
-TMDS rate [40]. Hence a setting, `ForumBlocks`:
+either alone gives the facts [40]. Most sources that read both decode them with one
+decoder. Xilinx has one for each, and its HF-VSDB decoder does not take
+`LTE_340Mcsc_scramble`; no setting follows that dissent, as a caller can clear the fact.
+For a sink with both, which is unexpected, the sources disagree [40]: Linux merges them,
+but for the FRL rate; Amlogic's later block wins, and Xilinx's too but for
+`LTE_340Mcsc_scramble`, which is the HF-SCDB's; in NVIDIA's driver, within one CTA
+extension, an HF-VSDB of version 1 wins for everything but the TMDS rate. Hence a setting,
+`ForumBlocks`:
 
-- `Merge` (the default, chosen): a fact holds if either block declares it, after Linux.
-  SCDC from one block and a rate from the other give scrambling support; Linux, which
-  decodes the blocks in EDID order, gives it only when the SCDC is seen no later than the
-  rate.
+- `Merge` (the default, chosen, after Linux): a fact holds if either block declares it,
+  except that `LTE_340Mcsc_scramble` counts only from a block that itself has a non-zero
+  TMDS rate, as in Linux. It departs from Linux where Linux depends on the blocks' order
+  in the EDID: SCDC from one block and a rate from the other give scrambling support
+  (Linux only when the SCDC is seen no later than the rate), and either block's FRL rate
+  counts (in Linux a later block can write "no FRL" over an earlier one).
 - `PreferScdb`, `PreferVsdb`: that block alone.
 
-Amlogic's rule needs the blocks' order in the EDID, which the two values do not carry.
+The later-block rules need the blocks' order in the EDID, which the two values do not
+carry.
 
 ### Rules
 
@@ -1025,8 +1032,9 @@ caller loses the tear-down that `Cancelled` carries.
   expected facts, and `None` maps to `SinkTmdsFacts::NONE`; the PHY's capabilities map to
   the source facts.
 - **The two blocks:** one block alone gives its facts under every `ForumBlocks` rule; a
-  preferred block wins whole; `Merge` takes each fact from either, and SCDC from one with
-  a rate from the other gives scrambling support, in both directions.
+  preferred block wins whole; `Merge` takes each fact from either, SCDC from one with a
+  rate from the other gives scrambling support, and `LTE_340Mcsc_scramble` from a block
+  without a rate is not counted, in both directions.
 
 **The procedures** run against a double of `TmdsIo` that records every call, answers from a
 few registers, fails what a test tells it to, and advances its clock on every read and
@@ -1129,4 +1137,4 @@ Driver source read at these commits; line numbers refer to them.
 | [37] | Linux's SCDC helper                 | `drivers/gpu/drm/display/drm_scdc_helper.c:221–245`, `277–307` (read-modify-write; nothing written after a failed read), `300–305` (1–2 ms after every ratio write; the comment gives 1 to 100 ms); its callers `intel_hdmi.c:2794–2795`, `vc4_hdmi.c:815–816`, `drm_hdmi_helper.c:477–481`, `dw-hdmi.c:1428–1430`, `sor.c:2177–2178`, `mtk_hdmi_v2.c:98–99`; nouveau `disp.c:800–812` and Xilinx `xv_hdmitx1.c:643–680`, 715–757 (read-modify-write in their own code) |
 | [38] | A failed `TMDS_Config` write, dissent | DRM helper `drivers/gpu/drm/display/drm_hdmi_helper.c:576–586` (no source scrambler, both sink bits cleared); nouveau `drivers/gpu/drm/nouveau/dispnv50/disp.c:800–804` (returns on a failed read) |
 | [39] | When `Source_Version` is written    | amdgpu `link_ddc.c:592–600` (when `Sink_Version` is 1); helper `drm_hdmi_helper.c:544`, `564`, `drm_scdc_helper.c:322–350` (scrambled links, only to a sink reporting a version); dw-hdmi `dw-hdmi.c:2112–2115` (scrambled links, its version, 0 included); Xilinx `xv_hdmitx1.c:789–806` (unconditionally, at detection); Amlogic `hdmitx21/hdmi_tx_main.c:3859–3867` (FRL path only) |
-| [40] | The two HDMI Forum blocks, at the commits named here | Linux `4dce97c6c265` `drivers/gpu/drm/drm_edid.c:6325–6375` (one decoder), `6653–6662` (both blocks, in EDID order); Amlogic `44c281f03228` `drivers/media/vout/hdmitx_common/hdmitx_edid_parse.c:1693–1712`, `1962–1966`, `2022–2025`; NVIDIA open-gpu-kernel-modules `a4b95f6a2db0` `src/common/modeset/timing/nvt_edid.c:1053–1054` (HF-SCDB, then HF-VSDB over it), `nvt_edidext_861.c:1490–1493` (the rate from the HF-SCDB), `1599–1608`; edid-decode (v4l-utils `d2e89246cefc`) `utils/edid-decode/parse-cta-block.cpp:2954–2956`, `3002–3013` (the second block reported as a duplicate); libdisplay-info `548330bca9bd` `cta.c:473–485` (one decoder) |
+| [40] | The two HDMI Forum blocks, at the commits named here | Linux `4dce97c6c265` `drivers/gpu/drm/drm_edid.c:6325–6375` (one decoder), `6653–6662` (both blocks, in EDID order), `6352–6368` (`LTE_340Mcsc_scramble` only beside a rate, and only after SCDC), `6371–6374` (the FRL rate); Amlogic `44c281f03228` `drivers/media/vout/hdmitx_common/hdmitx_edid_parse.c:1693–1712`, `1962–1966`, `2022–2025`; NVIDIA open-gpu-kernel-modules `a4b95f6a2db0` `src/common/modeset/timing/nvt_edid.c:1053–1054` (HF-SCDB, then HF-VSDB over it), `1030–1054` (the fields accumulate across extensions), `nvt_edidext_861.c:1490–1493` (the rate from the HF-SCDB), `1599–1608`, `3828–3830` (version 1 only); edid-decode (v4l-utils `d2e89246cefc`) `utils/edid-decode/parse-cta-block.cpp:2954–2956`, `3002–3013` (the second block reported as a duplicate); libdisplay-info `548330bca9bd` `cta.c:458–470`, `473–485` (one decoder for both); Xilinx embeddedsw `5aebf0defbcc` `XilinxProcessorIPLib/drivers/video_common/src/xvidc_parse_edid.c:952–957`, `1790–1797` (both blocks, in EDID order), `1185–1200` (HF-SCDB, with `LTE_340Mcsc_scramble`), `1475–1575` (HF-VSDB, without it) |
