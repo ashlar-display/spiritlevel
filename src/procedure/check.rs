@@ -116,9 +116,19 @@ mod tests {
     const INTERVAL: Duration = Duration::from_millis(1);
 
     fn run(io: &mut TestIo) -> (ScramblingCheck<DdcErrorKind>, Option<TmdsEventKind>) {
+        run_within(io, WINDOW, INTERVAL)
+    }
+
+    /// Every test checks through this one call, so they share one instantiation of the
+    /// procedure: coverage counts a function's best single one.
+    fn run_within(
+        io: &mut TestIo,
+        window: Duration,
+        interval: Duration,
+    ) -> (ScramblingCheck<DdcErrorKind>, Option<TmdsEventKind>) {
         let from = io.now();
         let mut last = None;
-        let check = block_on(scrambling_check(io, from, WINDOW, INTERVAL, &mut |e| {
+        let check = block_on(scrambling_check(io, from, window, interval, &mut |e| {
             last = Some(e.kind);
         }));
         (check, last)
@@ -281,28 +291,15 @@ mod tests {
     fn a_delay_that_runs_late_ends_the_check() {
         let mut io = TestIo::new();
         io.delay_extra = Duration::from_millis(5);
-        let from = io.now();
-        let check = block_on(scrambling_check(
-            &mut io,
-            from,
-            Duration::from_millis(10),
-            Duration::from_millis(3),
-            &mut |_| {},
-        ));
+        let (window, interval) = (Duration::from_millis(10), Duration::from_millis(3));
+        let (check, _) = run_within(&mut io, window, interval);
         // 0 ms, then 8 ms (3 + 5); another interval would reach 11 ms, past the window.
         assert_eq!(check.reads, 2);
 
         // A delay that itself runs past the window ends the check without its read.
         let mut io = TestIo::new();
         io.delay_extra = Duration::from_millis(8);
-        let from = io.now();
-        let check = block_on(scrambling_check(
-            &mut io,
-            from,
-            Duration::from_millis(10),
-            Duration::from_millis(3),
-            &mut |_| {},
-        ));
+        let (check, _) = run_within(&mut io, window, interval);
         // 0 ms, then a delay that ends at 11 ms.
         assert_eq!(check.reads, 1);
         assert!(io.ops().iter().any(|op| matches!(op, Op::Delay(_))));

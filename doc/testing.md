@@ -11,7 +11,7 @@ Unit tests live in a `#[cfg(test)]` module at the end of each file:
 | File | What the tests check |
 |---|---|
 | `src/params.rs` | `choose` over every combination of the sink, source and policy facts, with the result checked for consistency; the 340 MHz threshold at, just above and below it, under both `ScramblingThreshold` settings (`Above340`, `AtOrAbove340`); that `LTE_340Mcsc_scramble` without scrambling support gives no low-rate scrambling; that each reason is set exactly when its fact blocks; the sink's `TMDS_Config` for each case (DVI sink, SCDC sink below the threshold, low-rate scrambling); an error exactly above 340 MHz on a sink that cannot scramble; `choose` usable in `const` contexts |
-| `src/types.rs` | The fact and policy types: constructors keep their fields in order and are `const`, `NONE` matches `new(false, false, false)`, `DEFAULT` matches `Default` (low-rate scrambling on, `Above340`), the policy builders change one field each; with `display-types`, the conversion from the HF-SCDB (an absent block gives `NONE`) |
+| `src/types.rs` | The fact and policy types: constructors keep their fields in order and are `const`, `NONE` matches `new(false, false, false)`, `DEFAULT` matches `Default` (low-rate scrambling on, `Above340`), the policy builders change one field each; with `display-types`, the conversion from one HDMI Forum block (an absent block gives `NONE`) and from the two (one block alone under every `ForumBlocks` rule, a preferred block whole, `Merge` fact by fact, with SCDC and the rate from different blocks, and with `LTE_340Mcsc_scramble` only beside a rate in its own block) |
 | `src/error.rs` | `ParamsError`'s `Display` names every missing fact, and reads well without one |
 | `src/config.rs` | The settings: the defaults are the documented ones, each setter changes its field alone, `validate` reports every problem at once, and `SinkPresence` is exhaustive |
 | `src/procedure/bring_up.rs` | Bring-up over the test double: the default order for a scrambled link, `OutputDuringSinkWrite::Running` running unscrambled output through the write, and a plain link clearing the sink with no deadline; whole-byte writes without reading, and no write where none is due; an FRL sink cleared and given the source version by default, each following its setting, and a sink without SCDC given nothing; a video that does not give the link's rate refused before any I/O; a failure in the work before both paths (the FRL clear and `Source_Version`) a warning, transient or not, with the work going on, a kind added later counted as transient, and those warnings kept when the write later stops; the wait counted from the write; a failed write carrying on or, under `Stop`, tearing down, with no writes to a gone sink in the cleanup; a read-modify-write that fails at the write saying so; a check that sees no scrambling, and a late start, as warnings; a PHY failure saying where and whether output may run; `tear_down_on_error` off leaving both ends; the cancel flag read before each step of that work and before a plain link's read-back, ending the procedure before any I/O when set at entry and tearing down at the next point otherwise; a zero interval spending the wait in one delay; no combination of settings recording more events than the bound |
@@ -65,6 +65,17 @@ Coverage is measured with `cargo-llvm-cov` and kept from falling by a ratchet: C
 when line coverage drops more than 0.1 percentage points below `.coverage-baseline`, and
 opens a PR raising the baseline when a push improves it. See
 [setup.md](setup.md#measuring-coverage) for the commands.
+
+## Mutation testing
+
+Coverage shows which lines the tests run; mutation testing shows whether they would notice
+those lines being wrong. [`cargo-mutants`](https://mutants.rs) makes one small change at a
+time and runs the tests again: a change no test fails on is a missed mutant.
+
+On a pull request CI tests the mutants in the changed lines and fails on a miss. Weekly, and
+by hand, it tests all of them and keeps the misses in one issue labelled `mutants`. A mutant
+that no test can catch is excluded in `.cargo/mutants.toml`, with the reason, and listed in
+`.cargo/mutants-excluded.txt`.
 
 ## Philosophy
 

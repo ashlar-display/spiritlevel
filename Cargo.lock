@@ -16,9 +16,9 @@ checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
 
 [[package]]
 name = "culvert"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "58661dd3c4c916ea4bcf33a6af9943d805a3aa13468e0a3624e8e91d777c777f"
+checksum = "aa4626b48848810804cd2fed0e508eb07d42b298f866c774ab6d5b533f0c2ef8"
 dependencies = [
  "display-types",
  "hdmi-hal",
@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "spiritlevel"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "culvert",
  "display-types",

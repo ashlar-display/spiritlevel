@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Breaking changes
+
+- **The `culvert` feature requires culvert 0.6** (the requirement was `0.5`), whose
+  `ScdcError` implements hdmi-hal's `DdcError`.
+
+### Added
+
+- `SinkTmdsFacts::from_hdmi_forum(hf_scdb, hf_vsdb)`: the sink facts from both HDMI Forum
+  blocks (feature `display-types`). A sink may declare its capabilities in either, so
+  `SinkTmdsFacts::from` on the HF-SCDB alone reports no SCDC for a sink with only an
+  HF-VSDB.
+- `ForumBlocks` and `from_hdmi_forum_with`: how a sink with both blocks is read, `Merge`
+  (the default), `PreferScdb` or `PreferVsdb`.
+
+### Internal
+
+- Mutation testing (cargo-mutants) runs the shared workflow in `ashlar-display/.github`: on
+  pull requests for the changed lines, weekly in full.
+
 ## [0.3.0] - 2026-12-21
 
 ### Breaking changes

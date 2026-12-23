@@ -204,6 +204,23 @@ mod tests {
     }
 
     #[test]
+    fn a_writer_that_fails_at_once_fails_the_display() {
+        struct Full;
+        impl fmt::Write for Full {
+            fn write_str(&mut self, _: &str) -> fmt::Result {
+                Err(fmt::Error)
+            }
+        }
+        let e = ParamsError::ScramblingUnsupported {
+            rate_khz: 594_000,
+            no_scdc: true,
+            no_scrambling_support: false,
+            source_cannot_scramble: false,
+        };
+        assert!(fmt::Write::write_fmt(&mut Full, format_args!("{e}")).is_err());
+    }
+
+    #[test]
     fn display_names_the_source_maximum() {
         let b = render(ParamsError::AboveSourceMaximum {
             rate_khz: 594_000,

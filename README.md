@@ -49,8 +49,9 @@ use spiritlevel::{
 };
 
 fn main() -> Result<(), ParamsError> {
-    // From the sink's HF-SCDB (feature `display-types`): `SinkTmdsFacts::from(hf_scdb)`,
-    // where `None` is a sink without one. Or state the facts directly:
+    // From the sink's HDMI Forum blocks (feature `display-types`):
+    // `SinkTmdsFacts::from_hdmi_forum(hf_scdb, hf_vsdb)`. Pass both: a sink may declare
+    // its capabilities in either. Or state the facts directly:
     let sink = SinkTmdsFacts::new(
         true,  // SCDC present
         true,  // scrambling supported (non-zero Max_TMDS_Character_Rate)
@@ -132,8 +133,9 @@ without `alloc` sizes its buffer.
 
 ## Features
 
-- **`display-types`** (default) — `From` conversions from display-types' `HdmiForumSinkCap`
-  into the sink facts. Without it the caller fills the sink facts itself.
+- **`display-types`** (default) — the sink facts from display-types' `HdmiForumSinkCap`:
+  `SinkTmdsFacts::from_hdmi_forum` for the sink's two HDMI Forum blocks, and `From`
+  conversions for one. Without it the caller fills the sink facts itself.
 - **`culvert`** — `TmdsScdc` for [culvert](https://github.com/ashlar-display/culvert)'s
   SCDC client (`culvert::Scdc`), with culvert's errors wrapped in `CulvertError`.
 
