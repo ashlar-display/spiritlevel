@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Breaking changes
 
 - **The `culvert` feature requires culvert 0.6** (the requirement was `0.5`), whose
