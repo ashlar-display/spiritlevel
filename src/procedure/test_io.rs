@@ -263,6 +263,23 @@ mod tests {
     use hdmi_hal::phy::TmdsVideo;
 
     #[test]
+    #[should_panic(expected = "the double's I/O never waits")]
+    fn the_double_refuses_to_wait() {
+        // One future type for both calls, as in the sync driver's test.
+        let future = |ready: bool| {
+            core::future::poll_fn(move |_| {
+                if ready {
+                    Poll::Ready(())
+                } else {
+                    Poll::Pending
+                }
+            })
+        };
+        block_on(future(true));
+        block_on(future(false));
+    }
+
+    #[test]
     fn writes_reach_the_register_and_calls_cost_time() {
         let mut io = TestIo::new();
         io.tmds_config = 0xF0;
