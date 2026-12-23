@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **The `culvert` feature requires culvert 0.6** (the requirement was `0.5`), whose
+  `ScdcError` implements hdmi-hal's `DdcError`.
+
 ### Added
 
 - `SinkTmdsFacts::from_hdmi_forum(hf_scdb, hf_vsdb)`: the sink facts from both HDMI Forum
