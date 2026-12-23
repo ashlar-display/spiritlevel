@@ -43,10 +43,11 @@ pub enum ForumBlocks {
 /// What the sink declares about TMDS scrambling.
 ///
 /// [`NONE`](Self::NONE) is a sink without HDMI Forum capabilities, such as a DVI or
-/// HDMI 1.x sink. With the `display-types` feature, the facts convert from the sink's
-/// HF-SCDB (`From<&HdmiForumSinkCap>`, and `From<Option<&HdmiForumSinkCap>>` where an
-/// absent block means [`NONE`](Self::NONE)). A caller may clear a fact for a sink known to
-/// misbehave.
+/// HDMI 1.x sink. A sink declares these capabilities in an HF-SCDB or an HF-VSDB; with the
+/// `display-types` feature, `from_hdmi_forum` takes both (`from_hdmi_forum_with` chooses
+/// the [`ForumBlocks`] rule), and `From<&HdmiForumSinkCap>` and
+/// `From<Option<&HdmiForumSinkCap>>` convert one block the caller has picked. A caller may
+/// clear a fact for a sink known to misbehave.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SinkTmdsFacts {
@@ -154,7 +155,8 @@ impl From<&display_types::cea861::HdmiForumSinkCap> for SinkTmdsFacts {
 
 #[cfg(feature = "display-types")]
 impl From<Option<&display_types::cea861::HdmiForumSinkCap>> for SinkTmdsFacts {
-    /// An absent HF-SCDB gives [`SinkTmdsFacts::NONE`].
+    /// An absent block gives [`SinkTmdsFacts::NONE`]. A sink may declare its capabilities
+    /// in an HF-SCDB or an HF-VSDB: [`SinkTmdsFacts::from_hdmi_forum`] takes both.
     fn from(cap: Option<&display_types::cea861::HdmiForumSinkCap>) -> Self {
         cap.map_or(Self::NONE, Self::from)
     }

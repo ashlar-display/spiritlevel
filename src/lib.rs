@@ -14,8 +14,9 @@
 //!
 //! # Features
 //!
-//! - **`display-types`** (default) — `From` conversions from display-types'
-//!   `HdmiForumSinkCap` into the sink facts. Without it the caller fills the sink facts
+//! - **`display-types`** (default) — the sink facts from display-types'
+//!   `HdmiForumSinkCap`: `SinkTmdsFacts::from_hdmi_forum` for the sink's two HDMI Forum
+//!   blocks, and `From` conversions for one. Without it the caller fills the sink facts
 //!   itself.
 //! - **`culvert`** — [`TmdsScdc`] for culvert's SCDC client, with its errors as
 //!   `CulvertError`.

@@ -56,7 +56,7 @@ is fine.
 
 ## Publishing and downstream dependencies
 
-With its default `display-types` feature, spiritlevel converts display-types' HF-SCDB type
+With its default `display-types` feature, spiritlevel converts display-types' HDMI Forum sink capability type
 into its sink facts, so display-types' version is part of its API: moving to a breaking
 release of display-types is a breaking release of spiritlevel, unless the version
 requirement keeps accepting the old release as well. Other
