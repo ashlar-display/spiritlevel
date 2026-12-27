@@ -271,14 +271,15 @@ mod tests {
             )
         }
         let mut sink = Registers::new();
-        sink.regs[0x01] = 1;
+        // Not a value a forwarder would make up (0 or 1).
+        sink.regs[0x01] = 0x5A;
         sink.regs[0x21] = 0x01;
         sink.regs[0x31] = 0x53;
         sink.regs[0x10] = 0x20;
         let (version, was_set, read, status) = exercise(&mut sink);
         assert_eq!(
             (version, was_set, read.raw, status.set),
-            (1, true, 0x03, true)
+            (0x5A, true, 0x03, true)
         );
         // The calls reached the lender's registers.
         assert_eq!(
