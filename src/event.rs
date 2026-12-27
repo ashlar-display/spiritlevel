@@ -29,7 +29,9 @@ use crate::types::{SinkTmdsConfig, SinkTmdsFacts, TmdsConfigReading};
 /// bring-up records: a plain link's read-back and a scrambled link's deadline and check never
 /// come together.
 pub const MAX_BRING_UP_EVENTS: usize =
-    1 + 2 + 2 + 1 + 2 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + MAX_TEAR_DOWN_EVENTS + 1;
+    // The FRL clear's 2 comes before the start's 1: two 2s side by side make an equivalent
+    // mutant, `2 * 2`.
+    2 + 1 + 2 + 1 + 2 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + MAX_TEAR_DOWN_EVENTS + 1;
 
 /// The most events one tear-down records: its start, one each for the sink, the scrambler
 /// and the output, and its end.
