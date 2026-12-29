@@ -91,9 +91,10 @@ Dependencies point only down the stack: nothing below `spiritlevel` depends on i
   `TmdsClockRatio`, which `spiritlevel` re-exports as `ClockRatio`), the clock and delay
   traits, and the cancel flag. It is a public dependency, and `spiritlevel` re-exports the
   types its API uses (the PHY and time traits, `TmdsVideo` and its colour types, the DDC
-  error classification, `Cancel`), so a caller or an implementation needs no other
-  dependency and names the same versions; with `culvert`, culvert's client and errors too. hdmi-hal itself depends on display-types, so
-  display-types is always in the graph.
+  error classification, `Cancel`) and `tmds_character_rate_khz`, which gives the rate
+  `choose` takes, so a caller or an implementation needs no other dependency and names the
+  same versions; with `culvert`, culvert's client and errors too. hdmi-hal itself depends on
+  display-types, so display-types is always in the graph.
 - **`display-types`** (default): `SinkTmdsFacts::from_hdmi_forum` and
   `from_hdmi_forum_with` (with `ForumBlocks`), and `From<&HdmiForumSinkCap>` and
   `From<Option<&HdmiForumSinkCap>>`. Without it the caller states the sink facts itself.
