@@ -527,13 +527,9 @@ pub enum ScramblingThreshold {
     AtOrAbove340,   // ≥ 340 000 kHz
 }
 
-/// Which of a sink's two HDMI Forum blocks count where it has both (`display-types`).
-#[non_exhaustive]
-pub enum ForumBlocks {
-    Merge,        // default: a fact holds if either declares it
-    PreferScdb,   // the HF-SCDB alone
-    PreferVsdb,   // the HF-VSDB alone
-}
+/// Which of a sink's two HDMI Forum blocks count where it has both (`display-types`):
+/// `Merge`, the default (a fact holds if either declares it), `PreferScdb` or `PreferVsdb`.
+pub use display_types::cea861::ForumBlocks;
 
 /// What the sink declares (`new`, which sets `frl_capable` to `scdc_present`; `NONE` for a sink without HDMI
 /// Forum capabilities, e.g. a DVI or HDMI 1.x sink; `with_frl_capable`). With the

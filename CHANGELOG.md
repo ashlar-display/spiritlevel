@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   re-exported here beside `TmdsVideo`, gives the same rate: replace `video.character_rate_khz()`
   by `tmds_character_rate_khz(video.pixel_clock_khz, video.color_format, video.color_depth)`.
 
+### Changed
+
+- `ForumBlocks` is display-types' type, re-exported from the same path with the same variants, so
+  that one setting serves every crate that reads the blocks. What each rule gives is documented
+  on `SinkTmdsFacts::from_hdmi_forum_with`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Breaking changes
