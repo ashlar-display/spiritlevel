@@ -91,7 +91,7 @@ culvert's client by the `culvert` feature), a `TmdsPhy`, a `Clock` and a `Delay`
 use spiritlevel::{
     BringUpConfig, BringUpOutcome, CheckResult, Clock, ColorBitDepth, ColorFormat, Delay,
     SinkPresence, SinkTmdsFacts, SourceTmdsFacts, TearDownConfig, TmdsLink, TmdsLinkParams,
-    TmdsPhy, TmdsPolicy, TmdsScdc, TmdsVideo,
+    TmdsPhy, TmdsPolicy, TmdsScdc, TmdsVideo, tmds_character_rate_khz,
 };
 
 /// Brings up 4K60 RGB over TMDS, then stops it again.
@@ -104,7 +104,9 @@ fn show<S: TmdsScdc, P: TmdsPhy, K: Clock, D: Delay>(
 ) {
     // The link is chosen for the rate the video gives; bring-up refuses any other.
     let video = TmdsVideo::new(594_000, ColorBitDepth::Depth8, ColorFormat::Rgb444);
-    let Some(rate_khz) = video.character_rate_khz() else {
+    let Some(rate_khz) =
+        tmds_character_rate_khz(video.pixel_clock_khz, video.color_format, video.color_depth)
+    else {
         return; // a video TMDS cannot carry
     };
     let source = SourceTmdsFacts::from(&phy.capabilities());

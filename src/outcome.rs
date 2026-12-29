@@ -175,7 +175,7 @@ pub enum BringUpError<S, P> {
         /// The warnings gathered before it.
         warnings: Warnings<S>,
     },
-    /// The video's TMDS character rate (`TmdsVideo::character_rate_khz`) is not the rate the
+    /// The video's TMDS character rate (`tmds_character_rate_khz`) is not the rate the
     /// link was chosen for, so the PHY would be configured for one and the sink for the
     /// other. Refused before any I/O; nothing to clean up.
     #[non_exhaustive]

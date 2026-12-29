@@ -91,9 +91,10 @@ Dependencies point only down the stack: nothing below `spiritlevel` depends on i
   `TmdsClockRatio`, which `spiritlevel` re-exports as `ClockRatio`), the clock and delay
   traits, and the cancel flag. It is a public dependency, and `spiritlevel` re-exports the
   types its API uses (the PHY and time traits, `TmdsVideo` and its colour types, the DDC
-  error classification, `Cancel`), so a caller or an implementation needs no other
-  dependency and names the same versions; with `culvert`, culvert's client and errors too. hdmi-hal itself depends on display-types, so
-  display-types is always in the graph.
+  error classification, `Cancel`) and `tmds_character_rate_khz`, which gives the rate
+  `choose` takes, so a caller or an implementation needs no other dependency and names the
+  same versions; with `culvert`, culvert's client and errors too. hdmi-hal itself depends on
+  display-types, so display-types is always in the graph.
 - **`display-types`** (default): `SinkTmdsFacts::from_hdmi_forum` and
   `from_hdmi_forum_with` (with `ForumBlocks`), and `From<&HdmiForumSinkCap>` and
   `From<Option<&HdmiForumSinkCap>>`. Without it the caller states the sink facts itself.
@@ -268,7 +269,7 @@ request the SCDC implementation cannot do (`Unsupported`) does not block the lin
 `bring_up(link, video, config)` brings up the link `choose` decided, carrying `video` (the
 pixel clock, colour depth and format, which the PHY needs). The PHY takes the rate and the
 video together, so they must agree: a link whose rate is not the one the video gives
-(`TmdsVideo::character_rate_khz`, hdmi-hal's) is refused before any I/O, with
+(`tmds_character_rate_khz`, display-types' through hdmi-hal) is refused before any I/O, with
 `BringUpError::VideoMismatch`. A caller gets the rate for `choose` from the video. The steps
 for a scrambled link above 340 Mcsc, with `BringUpConfig::DEFAULT`:
 
@@ -527,13 +528,9 @@ pub enum ScramblingThreshold {
     AtOrAbove340,   // ≥ 340 000 kHz
 }
 
-/// Which of a sink's two HDMI Forum blocks count where it has both (`display-types`).
-#[non_exhaustive]
-pub enum ForumBlocks {
-    Merge,        // default: a fact holds if either declares it
-    PreferScdb,   // the HF-SCDB alone
-    PreferVsdb,   // the HF-VSDB alone
-}
+/// Which of a sink's two HDMI Forum blocks count where it has both (`display-types`):
+/// `Merge`, the default (a fact holds if either declares it), `PreferScdb` or `PreferVsdb`.
+pub use display_types::cea861::ForumBlocks;
 
 /// What the sink declares (`new`, which sets `frl_capable` to `scdc_present`; `NONE` for a sink without HDMI
 /// Forum capabilities, e.g. a DVI or HDMI 1.x sink; `with_frl_capable`). With the

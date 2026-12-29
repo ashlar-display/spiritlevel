@@ -21,34 +21,17 @@ pub enum ScramblingThreshold {
     AtOrAbove340,
 }
 
-/// How [`SinkTmdsFacts::from_hdmi_forum_with`] reads a sink that has both an HF-VSDB and an
-/// HF-SCDB, which carry the same structure.
-///
-/// The setting only matters when both are present: a block on its own is always used.
-/// HDMI sources differ here.
+/// How a sink with both an HF-SCDB and an HF-VSDB is read, display-types' setting:
+/// [`SinkTmdsFacts::from_hdmi_forum_with`] says what each rule gives.
 #[cfg(feature = "display-types")]
-#[non_exhaustive]
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ForumBlocks {
-    /// A fact holds if either block declares it (the default). SCDC from one block and a
-    /// TMDS rate from the other give scrambling support. The exception is
-    /// `LTE_340Mcsc_scramble`, which counts only from a block that itself has a non-zero
-    /// TMDS rate, so that two blocks which each withhold low-rate scrambling do not add up
-    /// to it.
-    #[default]
-    Merge,
-    /// The HF-SCDB alone.
-    PreferScdb,
-    /// The HF-VSDB alone.
-    PreferVsdb,
-}
+pub use display_types::cea861::ForumBlocks;
 
 /// What the sink declares about TMDS scrambling.
 ///
 /// [`NONE`](Self::NONE) is a sink without HDMI Forum capabilities, such as a DVI or
 /// HDMI 1.x sink. A sink declares these capabilities in an HF-SCDB or an HF-VSDB; with the
 /// `display-types` feature, `from_hdmi_forum` takes both (`from_hdmi_forum_with` chooses
-/// the [`ForumBlocks`] rule), and `From<&HdmiForumSinkCap>` and
+/// the `ForumBlocks` rule), and `From<&HdmiForumSinkCap>` and
 /// `From<Option<&HdmiForumSinkCap>>` convert one block the caller has picked. A caller may
 /// clear a fact for a sink known to misbehave.
 #[non_exhaustive]
@@ -111,7 +94,15 @@ impl SinkTmdsFacts {
     }
 
     /// [`from_hdmi_forum`](Self::from_hdmi_forum), with the rule for a sink that has both
-    /// blocks.
+    /// blocks, which carry the same structure. A block on its own is used under every rule.
+    /// HDMI sources differ here.
+    ///
+    /// Under [`ForumBlocks::Merge`] a fact holds if either block declares it. SCDC from one
+    /// block and a TMDS rate from the other give scrambling support. The exception is
+    /// `LTE_340Mcsc_scramble`, which counts only from a block that itself has a non-zero TMDS
+    /// rate, so that two blocks which each withhold low-rate scrambling do not add up to it.
+    /// Under [`ForumBlocks::PreferScdb`] and [`ForumBlocks::PreferVsdb`] the facts are those of
+    /// the one block.
     #[cfg(feature = "display-types")]
     #[must_use]
     pub fn from_hdmi_forum_with(
@@ -119,25 +110,20 @@ impl SinkTmdsFacts {
         hf_vsdb: Option<&display_types::cea861::HdmiForumSinkCap>,
         blocks: ForumBlocks,
     ) -> Self {
-        let (Some(scdb), Some(vsdb)) = (hf_scdb, hf_vsdb) else {
-            return Self::from(hf_scdb.or(hf_vsdb));
+        let (scdb, vsdb) = match blocks.select(hf_scdb, hf_vsdb) {
+            (Some(scdb), Some(vsdb)) => (scdb, vsdb),
+            (one, other) => return Self::from(one.or(other)),
         };
-        match blocks {
-            ForumBlocks::Merge => {
-                let (a, b) = (Self::from(scdb), Self::from(vsdb));
-                let scdc_present = a.scdc_present || b.scdc_present;
-                // Not the OR of the two: SCDC and the rate may come from different blocks.
-                let scrambling_supported =
-                    scdc_present && (scdb.max_tmds_rate_mhz != 0 || vsdb.max_tmds_rate_mhz != 0);
-                // As Linux reads it: only beside a rate in the same block.
-                let lte_340mcsc_scramble = (a.lte_340mcsc_scramble && scdb.max_tmds_rate_mhz != 0)
-                    || (b.lte_340mcsc_scramble && vsdb.max_tmds_rate_mhz != 0);
-                Self::new(scdc_present, scrambling_supported, lte_340mcsc_scramble)
-                    .with_frl_capable(a.frl_capable || b.frl_capable)
-            }
-            ForumBlocks::PreferScdb => Self::from(scdb),
-            ForumBlocks::PreferVsdb => Self::from(vsdb),
-        }
+        let (a, b) = (Self::from(scdb), Self::from(vsdb));
+        let scdc_present = a.scdc_present || b.scdc_present;
+        // Not the OR of the two: SCDC and the rate may come from different blocks.
+        let scrambling_supported =
+            scdc_present && (scdb.max_tmds_rate_mhz != 0 || vsdb.max_tmds_rate_mhz != 0);
+        // As Linux reads it: only beside a rate in the same block.
+        let lte_340mcsc_scramble = (a.lte_340mcsc_scramble && scdb.max_tmds_rate_mhz != 0)
+            || (b.lte_340mcsc_scramble && vsdb.max_tmds_rate_mhz != 0);
+        Self::new(scdc_present, scrambling_supported, lte_340mcsc_scramble)
+            .with_frl_capable(a.frl_capable || b.frl_capable)
     }
 }
 

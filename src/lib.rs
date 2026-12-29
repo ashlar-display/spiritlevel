@@ -72,11 +72,14 @@ pub use types::{
     SourceTmdsFacts, TmdsConfigGate, TmdsConfigReading, TmdsPolicy,
 };
 
-/// The hdmi-hal types the procedures' signatures use, re-exported so that callers and
-/// implementations name the same versions `spiritlevel` does without depending on hdmi-hal
-/// themselves: the PHY trait and its configuration, the clock, delay and timestamp, the
-/// SCDC error classification, and the colour depth and format a `TmdsVideo` carries.
+// The hdmi-hal types the procedures' signatures use, re-exported so that callers and
+// implementations name the same versions `spiritlevel` does without depending on hdmi-hal
+// themselves: the PHY trait and its configuration, the clock, delay and timestamp, the
+// SCDC error classification, and the colour depth and format a `TmdsVideo` carries.
 pub use hdmi_hal::ddc::{DdcError, DdcErrorKind, NoAcknowledgeSource};
+/// Re-exported from hdmi-hal: a [`TmdsVideo`]'s TMDS character rate, the rate
+/// [`TmdsLinkParams::choose`] takes.
+pub use hdmi_hal::phy::tmds_character_rate_khz;
 pub use hdmi_hal::phy::{TmdsPhy, TmdsPhyCapabilities, TmdsPhyConfig, TmdsVideo};
 pub use hdmi_hal::time::{Clock, Delay, Timestamp};
 pub use hdmi_hal::{ColorBitDepth, ColorFormat};
