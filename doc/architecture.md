@@ -268,7 +268,7 @@ request the SCDC implementation cannot do (`Unsupported`) does not block the lin
 `bring_up(link, video, config)` brings up the link `choose` decided, carrying `video` (the
 pixel clock, colour depth and format, which the PHY needs). The PHY takes the rate and the
 video together, so they must agree: a link whose rate is not the one the video gives
-(`TmdsVideo::character_rate_khz`, hdmi-hal's) is refused before any I/O, with
+(`tmds_character_rate_khz`, display-types' through hdmi-hal) is refused before any I/O, with
 `BringUpError::VideoMismatch`. A caller gets the rate for `choose` from the video. The steps
 for a scrambled link above 340 Mcsc, with `BringUpConfig::DEFAULT`:
 

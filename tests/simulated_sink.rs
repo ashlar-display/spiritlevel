@@ -15,7 +15,7 @@ use spiritlevel::{
     BringUpConfig, BringUpError, BringUpOutcome, BringUpWarning, CheckResult, ColorBitDepth,
     ColorFormat, LinkUp, OutputDuringSinkWrite, ReconnectCheck, SinkClear, SinkPresence,
     SinkTmdsFacts, SourceTmdsFacts, TearDownConfig, TmdsLink, TmdsLinkParams, TmdsPhy, TmdsPolicy,
-    TmdsVideo,
+    TmdsVideo, tmds_character_rate_khz,
 };
 
 /// The link spiritlevel drives: culvert's client over hdmi-hal's `ScdcOverDdc` over the bench's
@@ -41,7 +41,8 @@ fn video(
     sink: SinkTmdsFacts,
 ) -> (TmdsVideo, TmdsLinkParams) {
     let video = TmdsVideo::new(pixel_clock_khz, ColorBitDepth::Depth8, ColorFormat::Rgb444);
-    let rate = video.character_rate_khz().expect("TMDS carries it");
+    let rate = tmds_character_rate_khz(pixel_clock_khz, video.color_format, video.color_depth)
+        .expect("TMDS carries it");
     let source = SourceTmdsFacts::from(&bench.phy().capabilities());
     let link =
         TmdsLinkParams::choose(rate, sink, source, TmdsPolicy::DEFAULT).expect("a link for it");

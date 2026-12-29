@@ -5,7 +5,7 @@
 use core::time::Duration;
 
 use hdmi_hal::ddc::{DdcError, DdcErrorKind};
-use hdmi_hal::phy::{TmdsPhyConfig, TmdsVideo};
+use hdmi_hal::phy::{TmdsPhyConfig, TmdsVideo, tmds_character_rate_khz};
 use hdmi_hal::time::Timestamp;
 
 use crate::config::{
@@ -601,7 +601,7 @@ fn deadline<Io: TmdsIo, F: FnMut(TmdsEvent)>(
 /// # Errors
 ///
 /// [`BringUpError::VideoMismatch`], before any I/O, when `video`'s TMDS character rate
-/// ([`TmdsVideo::character_rate_khz`]) is not `link`'s: the caller chooses the link for the
+/// ([`tmds_character_rate_khz`]) is not `link`'s: the caller chooses the link for the
 /// rate the video gives.
 ///
 /// [`BringUpError`] when a PHY call failed, or the sink's `TMDS_Config` write failed with a
@@ -628,7 +628,8 @@ pub async fn bring_up<Io: TmdsIo, F: FnMut(TmdsEvent)>(
     );
     // The PHY takes the rate and the video together: they must agree, or it would run at one
     // rate while the sink was set up for the other.
-    let video_rate_khz = video.character_rate_khz();
+    let video_rate_khz =
+        tmds_character_rate_khz(video.pixel_clock_khz, video.color_format, video.color_depth);
     if video_rate_khz != Some(link.rate_khz()) {
         let link_rate_khz = link.rate_khz();
         emit(
